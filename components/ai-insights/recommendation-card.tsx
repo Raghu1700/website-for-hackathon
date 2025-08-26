@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { Brain, ChevronDown, ChevronUp, CheckCircle, X, TrendingUp, Clock, Target } from "lucide-react"
+import { Brain, ChevronDown, ChevronUp, CheckCircle, X, TrendingUp, Clock, Target, Shield } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface RecommendationCardProps {
@@ -14,7 +14,7 @@ interface RecommendationCardProps {
     id: string
     title: string
     description: string
-    type: "Critical Gap" | "ML Insight" | "Data Gap" | "Performance" | "Security" | "Best Practice"
+    type: "Critical Gap" | "ML Insight" | "Data Gap" | "Performance" | "Security" | "Best Practice" | "Threat Detection" | "Security Gap" | "Threat Prevention"
     priority: "critical" | "high" | "medium" | "low"
     impactScore: number
     effort: "Low" | "Medium" | "High"
@@ -53,7 +53,11 @@ export function RecommendationCard({ recommendation, onStatusChange }: Recommend
       case "Performance":
         return <TrendingUp className="h-4 w-4" />
       case "Security":
+      case "Security Gap":
         return <Target className="h-4 w-4" />
+      case "Threat Detection":
+      case "Threat Prevention":
+        return <Shield className="h-4 w-4" />
       default:
         return <Target className="h-4 w-4" />
     }

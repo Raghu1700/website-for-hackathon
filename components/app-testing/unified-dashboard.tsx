@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { SettingsModal } from "@/components/settings/settings-modal"
+import { ProjectUploadModal } from "./project-upload-modal"
 import BackgroundAnimation from "@/components/background-animation"
 import Link from "next/link"
 
@@ -28,16 +29,19 @@ import {
   Mail,
   Phone,
   FileText,
+  Upload,
 } from "lucide-react"
 
 export function UnifiedTestingDashboard() {
-  const [isScanning, setIsScanning] = useState(false)
-  const [scanRotation, setScanRotation] = useState(0)
-  const [scanCompleted, setScanCompleted] = useState(false)
+  const [showProjectModal, setShowProjectModal] = useState(false)
   const [visibleElements, setVisibleElements] = useState(new Set())
   const [expandedCard, setExpandedCard] = useState<string | null>(null)
   
-  // Simple data storage
+  // Project data storage
+  const [projects, setProjects] = useState<any[]>([])
+  const [currentProject, setCurrentProject] = useState<any>(null)
+  
+  // Default dashboard data
   const [dashboardData, setDashboardData] = useState({
     coverage: 87,
     issues: 23,
@@ -49,26 +53,24 @@ export function UnifiedTestingDashboard() {
 
   const observerRef = useRef<IntersectionObserver | null>(null)
 
-  const handleScanClick = () => {
-    setIsScanning(true)
-    setScanRotation((prev) => prev + 360)
+  const handleProjectAdded = (projectData: any) => {
+    const newProject = { ...projectData, addedAt: new Date() }
+    setProjects(prev => [...prev, newProject])
+    setCurrentProject(newProject)
     
-    // Simulate data collection during scan
-    setTimeout(() => {
-      // Generate new random scan data
-      const newData = {
-        coverage: Math.max(70, Math.min(98, dashboardData.coverage + Math.floor(Math.random() * 10) - 5)),
-        issues: Math.max(5, Math.min(50, dashboardData.issues + Math.floor(Math.random() * 10) - 5)),
-        tests: Math.max(800, Math.min(2000, dashboardData.tests + Math.floor(Math.random() * 200) - 100)),
-        success: Math.max(88, Math.min(99, dashboardData.success + Math.floor(Math.random() * 6) - 3)),
-        scanCount: dashboardData.scanCount + 1,
-        lastScanDate: new Date()
-      }
-      
-      setDashboardData(newData)
-      setIsScanning(false)
-      setScanCompleted(true)
-    }, 2000)
+    // Update dashboard data with new project data
+    setDashboardData({
+      coverage: projectData.coverage,
+      issues: projectData.issues,
+      tests: projectData.tests,
+      success: projectData.success,
+      scanCount: projects.length + 1,
+      lastScanDate: new Date()
+    })
+  }
+
+  const handleAddProject = () => {
+    setShowProjectModal(true)
   }
 
   const handleCardHover = (cardId: string) => {
@@ -136,10 +138,10 @@ export function UnifiedTestingDashboard() {
               <Zap className="w-4 h-4 mr-2" />
               Next-Generation Testing Platform
             </Badge>
-            {scanCompleted && (
+            {currentProject && (
               <div className="mb-6 text-center">
                 <p className="text-slate-600 text-lg">
-                  Scan #{dashboardData.scanCount} completed • Last scan: {dashboardData.lastScanDate?.toLocaleDateString()}
+                  Project: {currentProject.name} • Added: {currentProject.addedAt.toLocaleDateString()}
                 </p>
               </div>
             )}
@@ -169,14 +171,10 @@ export function UnifiedTestingDashboard() {
               <Button
                 size="lg"
                 className="bg-red-600 hover:bg-red-700 text-white px-12 py-6 text-2xl transition-all duration-500 hover:scale-110 shadow-2xl hover:shadow-3xl font-bold rounded-xl"
-                onClick={handleScanClick}
-                disabled={isScanning}
+                onClick={handleAddProject}
               >
-                <Play
-                  className={`w-8 h-8 mr-4 transition-transform duration-500 ${isScanning ? "animate-spin" : ""}`}
-                  style={{ transform: `rotate(${scanRotation}deg)` }}
-                />
-                {isScanning ? "Scanning..." : "Start Scanning"}
+                <Upload className="w-8 h-8 mr-4" />
+                Add New Project
               </Button>
 
               <a
@@ -214,11 +212,11 @@ export function UnifiedTestingDashboard() {
                       <CheckCircle className="w-8 h-8 text-blue-600" />
                     </div>
                     <Badge variant="secondary" className="bg-blue-100 text-blue-700 text-lg px-3 py-1">
-                      {scanCompleted ? "+12%" : "---"}
+                      {currentProject ? "+12%" : "---"}
                     </Badge>
                   </div>
                   <h3 className="text-3xl font-bold text-slate-800 mb-2">
-                    {scanCompleted ? `${dashboardData.coverage}%` : "---"}
+                    {currentProject ? `${dashboardData.coverage}%` : "---"}
                   </h3>
                   <p className="text-slate-600 text-lg">Test Coverage</p>
                   
@@ -229,26 +227,26 @@ export function UnifiedTestingDashboard() {
                         <div className="flex justify-between">
                           <span>Unit Tests:</span>
                           <span className="font-semibold text-blue-600">
-                            {scanCompleted ? `${Math.floor(dashboardData.coverage * 1.1)}%` : "---"}
+                            {currentProject ? `${Math.floor(dashboardData.coverage * 1.1)}%` : "---"}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span>Integration:</span>
                           <span className="font-semibold text-green-600">
-                            {scanCompleted ? `${Math.floor(dashboardData.coverage * 0.9)}%` : "---"}
+                            {currentProject ? `${Math.floor(dashboardData.coverage * 0.9)}%` : "---"}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span>E2E Tests:</span>
                           <span className="font-semibold text-purple-600">
-                            {scanCompleted ? `${Math.floor(dashboardData.coverage * 0.8)}%` : "---"}
+                            {currentProject ? `${Math.floor(dashboardData.coverage * 0.8)}%` : "---"}
                           </span>
                         </div>
                         <div className="border-t pt-2 mt-3">
                           <div className="flex justify-between text-xs text-slate-500">
                             <span>Trend:</span>
                             <span className="text-green-600">
-                              {scanCompleted ? "+2.3% this week" : "---"}
+                              {currentProject ? "+2.3% this week" : "---"}
                             </span>
                           </div>
                           <div className="flex justify-between text-xs text-slate-500">
@@ -274,11 +272,11 @@ export function UnifiedTestingDashboard() {
                       <Target className="w-8 h-8 text-red-600" />
                     </div>
                     <Badge variant="secondary" className="bg-red-100 text-red-700 text-lg px-3 py-1">
-                      {scanCompleted ? "-8%" : "---"}
+                      {currentProject ? "-8%" : "---"}
                     </Badge>
                   </div>
                   <h3 className="text-3xl font-bold text-slate-800 mb-2">
-                    {scanCompleted ? dashboardData.issues : "---"}
+                    {currentProject ? dashboardData.issues : "---"}
                   </h3>
                   <p className="text-slate-600 text-lg">Active Issues</p>
                   
@@ -289,38 +287,38 @@ export function UnifiedTestingDashboard() {
                         <div className="flex justify-between">
                           <span>Critical Priority:</span>
                           <span className="font-semibold text-red-600">
-                            {scanCompleted ? "3" : "---"}
+                            {currentProject ? "3" : "---"}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span>High Priority:</span>
                           <span className="font-semibold text-orange-600">
-                            {scanCompleted ? "8" : "---"}
+                            {currentProject ? "8" : "---"}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span>Medium Priority:</span>
                           <span className="font-semibold text-yellow-600">
-                            {scanCompleted ? "8" : "---"}
+                            {currentProject ? "8" : "---"}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span>Low Priority:</span>
                           <span className="font-semibold text-green-600">
-                            {scanCompleted ? "4" : "---"}
+                            {currentProject ? "4" : "---"}
                           </span>
                         </div>
                         <div className="border-t pt-2 mt-3">
-                          <div className="flex justify-between text-xs text-slate-500">
+                          <div className="flex justify-between text-xs text-xs text-slate-500">
                             <span>Resolved Today:</span>
                             <span className="text-green-600">
-                              {scanCompleted ? "5" : "---"}
+                              {currentProject ? "5" : "---"}
                             </span>
                           </div>
                           <div className="flex justify-between text-xs text-slate-500">
                             <span>Avg Resolution:</span>
                             <span>
-                              {scanCompleted ? "2.3 days" : "---"}
+                              {currentProject ? "2.3 days" : "---"}
                             </span>
                           </div>
                         </div>
@@ -342,11 +340,11 @@ export function UnifiedTestingDashboard() {
                       <Activity className="w-8 h-8 text-purple-600" />
                     </div>
                     <Badge variant="secondary" className="bg-purple-100 text-purple-700 text-lg px-3 py-1">
-                      {scanCompleted ? "+5%" : "---"}
+                      {currentProject ? "+5%" : "---"}
                     </Badge>
                   </div>
                   <h3 className="text-3xl font-bold text-slate-800 mb-2">
-                    {scanCompleted ? dashboardData.tests.toLocaleString() : "---"}
+                    {currentProject ? dashboardData.tests.toLocaleString() : "---"}
                   </h3>
                   <p className="text-slate-600 text-lg">Tests Executed</p>
                   
@@ -357,32 +355,32 @@ export function UnifiedTestingDashboard() {
                         <div className="flex justify-between">
                           <span>Today:</span>
                           <span className="font-semibold text-blue-600">
-                            {scanCompleted ? "187 tests" : "---"}
+                            {currentProject ? "187 tests" : "---"}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span>This Week:</span>
                           <span className="font-semibold text-purple-600">
-                            {scanCompleted ? "873 tests" : "---"}
+                            {currentProject ? "873 tests" : "---"}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span>This Month:</span>
                           <span className="font-semibold text-green-600">
-                            {scanCompleted ? "3,492 tests" : "---"}
+                            {currentProject ? "3,492 tests" : "---"}
                           </span>
                         </div>
                         <div className="border-t pt-2 mt-3">
                           <div className="flex justify-between text-xs text-slate-500">
                             <span>Avg Duration:</span>
                             <span>
-                              {scanCompleted ? "2.1s" : "---"}
+                              {currentProject ? "2.1s" : "---"}
                             </span>
                           </div>
                           <div className="flex justify-between text-xs text-slate-500">
                             <span>Success Rate:</span>
                             <span className="text-green-600">
-                              {scanCompleted ? `${dashboardData.success}%` : "---"}
+                              {currentProject ? `${dashboardData.success}%` : "---"}
                             </span>
                           </div>
                         </div>
@@ -403,51 +401,51 @@ export function UnifiedTestingDashboard() {
                     <div className="w-16 h-16 bg-orange-100 rounded-xl flex items-center justify-center">
                       <TrendingUp className="w-8 h-8 text-orange-600" />
                     </div>
-                    <Badge variant="secondary" className="bg-orange-100 text-orange-700 text-lg px-3 py-1">
-                      {scanCompleted ? "+18%" : "---"}
-                    </Badge>
-                  </div>
-                  <h3 className="text-3xl font-bold text-slate-800 mb-2">
-                    {scanCompleted ? `${dashboardData.success}%` : "---"}
-                  </h3>
+                                         <Badge variant="secondary" className="bg-orange-100 text-orange-700 text-lg px-3 py-1">
+                       {currentProject ? "+18%" : "---"}
+                     </Badge>
+                   </div>
+                   <h3 className="text-3xl font-bold text-slate-800 mb-2">
+                     {currentProject ? `${dashboardData.success}%` : "---"}
+                   </h3>
                   <p className="text-slate-600 text-lg">Success Rate</p>
                   
                   {/* Expanded Content - Historical Data */}
                   {expandedCard === "success" && (
                     <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-2xl border border-slate-200 p-4 z-50">
                       <div className="space-y-3 text-sm text-slate-600">
-                        <div className="flex justify-between">
-                          <span>Passed:</span>
-                          <span className="font-semibold text-green-600">
-                            {scanCompleted ? "1,173" : "---"}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Failed:</span>
-                          <span className="font-semibold text-red-600">
-                            {scanCompleted ? "60" : "---"}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Skipped:</span>
-                          <span className="font-semibold text-yellow-600">
-                            {scanCompleted ? "14" : "---"}
-                          </span>
-                        </div>
-                        <div className="border-t pt-2 mt-3">
-                          <div className="flex justify-between text-xs text-slate-500">
-                            <span>Trend:</span>
-                            <span className="text-green-600">
-                              {scanCompleted ? "+1.2% this week" : "---"}
-                            </span>
-                          </div>
-                          <div className="flex justify-between text-xs text-slate-500">
-                            <span>Last Failure:</span>
-                            <span>
-                              {scanCompleted ? "3 days ago" : "---"}
-                            </span>
-                          </div>
-                        </div>
+                                                 <div className="flex justify-between">
+                           <span>Passed:</span>
+                           <span className="font-semibold text-green-600">
+                             {currentProject ? "1,173" : "---"}
+                           </span>
+                         </div>
+                         <div className="flex justify-between">
+                           <span>Failed:</span>
+                           <span className="font-semibold text-red-600">
+                             {currentProject ? "60" : "---"}
+                           </span>
+                         </div>
+                         <div className="flex justify-between">
+                           <span>Skipped:</span>
+                           <span className="font-semibold text-yellow-600">
+                             {currentProject ? "14" : "---"}
+                           </span>
+                         </div>
+                         <div className="border-t pt-2 mt-3">
+                           <div className="flex justify-between text-xs text-slate-500">
+                             <span>Trend:</span>
+                             <span className="text-green-600">
+                               {currentProject ? "+1.2% this week" : "---"}
+                             </span>
+                           </div>
+                           <div className="flex justify-between text-xs text-slate-500">
+                             <span>Last Failure:</span>
+                             <span>
+                               {currentProject ? "3 days ago" : "---"}
+                             </span>
+                           </div>
+                         </div>
                       </div>
                     </div>
                   )}
@@ -456,6 +454,65 @@ export function UnifiedTestingDashboard() {
             </div>
           </div>
         </div>
+
+        {/* Projects Section */}
+        {projects.length > 0 && (
+          <div id="projects" className="max-w-7xl mx-auto px-8 mb-24" data-animate>
+            <div className={`transition-all duration-1000 delay-300 ${visibleElements.has("projects") ? "opacity-100 translate-y-0 scale-100 animate-swish-left" : "opacity-0 translate-y-20 scale-95"}`}>
+              <div className="text-center mb-16">
+                <h2 className="text-5xl font-bold text-slate-800 mb-6">Your Projects</h2>
+                <p className="text-xl text-slate-600 max-w-3xl mx-auto">
+                  Manage and monitor all your uploaded projects and GitHub repositories
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {projects.map((project, index) => (
+                  <Card key={project.id} className="p-6 bg-white/70 backdrop-blur-sm border-slate-200 hover:shadow-xl transition-all duration-300 hover:scale-105">
+                    <div className="flex items-center justify-between mb-4">
+                      <Badge variant="secondary" className="bg-blue-100 text-blue-700">
+                        {project.source.includes('github.com') ? 'GitHub' : 'ZIP File'}
+                      </Badge>
+                      <span className="text-sm text-slate-500">
+                        {project.addedAt.toLocaleDateString()}
+                      </span>
+                    </div>
+                    
+                    <h3 className="text-xl font-bold text-slate-800 mb-2">{project.name}</h3>
+                    
+                    <div className="space-y-3 mb-4">
+                      <div className="flex justify-between">
+                        <span className="text-slate-600">Coverage:</span>
+                        <span className="font-semibold text-blue-600">{project.coverage}%</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-600">Tests:</span>
+                        <span className="font-semibold text-purple-600">{project.tests}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-600">Issues:</span>
+                        <span className="font-semibold text-red-600">{project.issues}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-600">Success:</span>
+                        <span className="font-semibold text-green-600">{project.success}%</span>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" className="flex-1">
+                        View Details
+                      </Button>
+                      <Button variant="outline" size="sm" className="flex-1">
+                        Generate Report
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* About Section */}
         <div id="about" className="max-w-7xl mx-auto px-8 mb-24 mt-64" data-animate>
@@ -597,6 +654,13 @@ export function UnifiedTestingDashboard() {
           </div>
         </div>
       </footer>
+
+      {/* Project Upload Modal */}
+      <ProjectUploadModal
+        isOpen={showProjectModal}
+        onClose={() => setShowProjectModal(false)}
+        onProjectAdded={handleProjectAdded}
+      />
     </div>
   )
 }

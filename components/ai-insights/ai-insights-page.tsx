@@ -7,7 +7,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { RecommendationCard } from "./recommendation-card"
 import { RefreshCw, Filter, Shield } from "lucide-react"
 
-const mockRecommendations = [
+type Recommendation = {
+  id: string
+  title: string
+  description: string
+  type: "Critical Gap" | "ML Insight" | "Data Gap" | "Performance" | "Security" | "Best Practice" | "Threat Detection" | "Security Gap" | "Threat Prevention"
+  priority: "critical" | "high" | "medium" | "low"
+  impactScore: number
+  effort: "Low" | "Medium" | "High"
+  roi: number
+  estimatedTime: string
+  affectedFeatures: string[]
+  actionDetails: string[]
+  generatedAt: string
+  status: "new" | "addressed" | "dismissed"
+}
+
+const mockRecommendations: Recommendation[] = [
   {
     id: "1",
     title: "Critical Zero-Day Vulnerability Detected",

@@ -25,12 +25,12 @@ interface NavigationProps {
 export function Navigation({ activeTab, onTabChange }: NavigationProps) {
   const [showFilters, setShowFilters] = useState(false)
   const [activeFilters, setActiveFilters] = useState({
-    priority: [],
+    priority: [] as string[],
     coverageRange: [0, 100] as [number, number],
-    riskLevel: [],
-    testStatus: [],
+    riskLevel: [] as number[],
+    testStatus: [] as string[],
     lastUpdated: "all",
-    features: [],
+    features: [] as string[],
   })
 
   const hasActiveFilters = () => {
